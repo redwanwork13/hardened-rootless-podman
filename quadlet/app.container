@@ -1,0 +1,35 @@
+[Unit]
+Description=Example app (unprivileged nginx), hardened rootless container
+After=network-online.target web-network.service
+Wants=network-online.target
+Requires=web-network.service
+
+[Container]
+# Replace with your own image. Pin an exact tag or, better, a digest.
+Image=docker.io/nginxinc/nginx-unprivileged:1.27-alpine
+ContainerName=app
+Network=web.network
+# Reachable only from this host; Caddy talks to it over the "web" network.
+PublishPort=127.0.0.1:8080:8080
+
+# Hardening
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+Tmpfs=/tmp
+PodmanArgs=--memory=256m --pids-limit=200
+
+# Health check (busybox wget exists in alpine images)
+HealthCmd=wget -qO- http://127.0.0.1:8080/ >/dev/null || exit 1
+HealthInterval=30s
+HealthRetries=3
+
+# Opt in to "podman auto-update" for this container
+AutoUpdate=registry
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
